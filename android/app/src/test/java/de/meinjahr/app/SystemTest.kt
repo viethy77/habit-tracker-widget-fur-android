@@ -64,9 +64,33 @@ class SystemTest {
         shadowOf(app).broadcastIntents.toList().forEach { if (it.component?.className == WaterWidget::class.java.name) Widgets.handle(app, it) }
         assertEquals(1, Store.data.habitDay(today).water)
         assertEquals(setOf(1), Store.data.habitDay(today).done)
-        assertEquals("Wasser 1/8", view().findViewById<android.widget.TextView>(R.id.water).text.toString())
+        assertEquals("1/8", view().findViewById<android.widget.TextView>(R.id.water).text.toString())
         Widgets.water(app).apply(app, android.widget.FrameLayout(app))
         Widgets.sport(app).apply(app, android.widget.FrameLayout(app))
+    }
+
+    @Test fun largeWidgetPagesBackAndFillsInThatDay() {
+        Store.update(app) { AppData() }
+        val today = LocalDate.now()
+        fun tapOn(id: Int) {
+            shadowOf(app).clearBroadcastIntents()
+            Widgets.day(app).apply(app, android.widget.FrameLayout(app)).findViewById<android.view.View>(id).performClick()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            shadowOf(app).broadcastIntents.toList().forEach { Widgets.handle(app, it) }
+        }
+        tapOn(R.id.prev)
+        assertEquals(today.minusDays(1), Widgets.shownDay(app))
+        tapOn(R.id.plus)
+        assertEquals(1, Store.data.habitDay(today.minusDays(1)).water)
+        assertEquals(0, Store.data.habitDay(today).water)
+        // das kleine Widget bleibt bei heute
+        shadowOf(app).clearBroadcastIntents()
+        Widgets.water(app).apply(app, android.widget.FrameLayout(app)).findViewById<android.view.View>(R.id.plus).performClick()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        shadowOf(app).broadcastIntents.toList().forEach { Widgets.handle(app, it) }
+        assertEquals(1, Store.data.habitDay(today).water)
+        tapOn(R.id.next)
+        assertEquals(today, Widgets.shownDay(app))
     }
 
     @Test fun weekSummaryContainsNoDiaryText() {
