@@ -46,38 +46,21 @@ class LogicTest {
         assertEquals(0, Habits.streak(a.habits, d1.plusDays(2)))
     }
 
-    @Test fun timerIsBookedExactlyOnce() {
-        val a = AppData(timer = Timer(endAt = 1000))
-        assertEquals(a, a.finishTimerIfDue(999, d1))
-        val b = a.finishTimerIfDue(1000, d1).finishTimerIfDue(2000, d1)
-        assertEquals(1, b.rounds[d1])
-        assertTrue(b.timer.isBreak)
-        assertEquals(BREAK_SEC, b.timer.left)
-    }
-
     @Test fun backupRoundTripAndRejectsForeignFiles() {
         val a = AppData(name = "Test", cap = 50).addWater(d1, 3).toggleHabit(d1, 1).addReps(d1, 1)
-            .copy(rounds = mapOf(d1 to 2), timer = Timer(task = "x", area = "DRK"))
+            .copy(hiddenCalendars = setOf(3L))
         assertEquals(a, AppData.fromJson(a.toJson()))
         assertThrows(Exception::class.java) { AppData.fromJson("{}") }
     }
 
-    @Test fun thoughtBecomesATask() {
-        val a = AppData().addNote("  ", 1).addNote("Geschenk besorgen\nfür Samstag", 1)
-        val id = a.notes.single().id
-        val b = a.noteToTask(id, "DRK")
-        assertTrue(b.notes.isEmpty())
-        assertEquals("Geschenk besorgen", b.tasks.single().title)
-        assertEquals("Geschenk besorgen\nfür Samstag", b.tasks.single().details)
-        assertEquals(b, b.noteToTask(id, "DRK")) // doppelt getippt
-        assertEquals(b.addNote("neu", 2), AppData.fromJson(b.addNote("neu", 2).toJson()))
-    }
-
-    @Test fun dataFromVersion10StillLoads() {
-        val old = org.json.JSONObject(AppData(name = "Test").addWater(d1, 3).toJson()).apply { remove("notes"); remove("tasks"); remove("diary") }
-        val a = AppData.fromJson(old.toString())
-        assertEquals(3, a.habitDay(d1).water)
-        assertTrue(a.notes.isEmpty() && a.tasks.isEmpty())
+    @Test fun entriesFromRemovedFeaturesSurviveTheUpdate() {
+        val old = org.json.JSONObject(AppData(name = "Test").addWater(d1, 3).toJson())
+            .put("notes", org.json.JSONArray("""[{"id":1,"text":"Idee","createdAt":2}]"""))
+            .put("rounds", org.json.JSONObject("""{"2027-01-01":2}"""))
+            .put("timer", org.json.JSONObject("""{"endAt":0}"""))
+        val saved = org.json.JSONObject(AppData.fromJson(old.toString()).addWater(d1, 1).toJson())
+        assertEquals("Idee", saved.getJSONArray("notes").getJSONObject(0).getString("text"))
+        assertEquals(2, saved.getJSONObject("rounds").getInt("2027-01-01"))
     }
 
     @Test fun diaryIsSavedAndEmptyEntriesVanish() {

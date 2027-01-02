@@ -1,8 +1,6 @@
 package de.meinjahr.app
 
 import android.Manifest
-import android.app.AlarmManager
-import android.app.NotificationManager
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.MatrixCursor
@@ -49,21 +47,5 @@ class SystemTest {
         val e = CalendarRepo.byDay(CalendarRepo.events(app, day, day))[day]!!.single()
         assertEquals(listOf("Zahnarzt", "Praxis"), listOf(e.title, e.place))
         assertTrue(CalendarRepo.events(app, day, day, setOf(3L)).isEmpty()) // abgewählter Kalender
-    }
-
-    @Test fun timerSetsAnAlarmAndNotifiesWhenDue() {
-        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        val alarms = shadowOf(app.getSystemService(AlarmManager::class.java))
-        val notes = shadowOf(app.getSystemService(NotificationManager::class.java))
-        val timer = Timer(endAt = System.currentTimeMillis() + 60_000)
-        Store.update(app) { AppData(timer = timer) }
-        FocusAlarm.schedule(app, timer)
-        assertEquals(1, alarms.scheduledAlarms.size)
-        assertEquals(1, notes.size())
-
-        Store.update(app) { it.copy(timer = timer.copy(endAt = System.currentTimeMillis() - 1)) }
-        AlarmReceiver().onReceive(app, android.content.Intent())
-        assertEquals("Fokusrunde geschafft", notes.allNotifications.single().extras.getString("android.title"))
-        assertEquals(1, Store.data.rounds[LocalDate.now()])
     }
 }

@@ -11,8 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -55,8 +52,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** NOTES und DIARY haben keinen Platz in der Leiste und werden von „Heute“ aus geöffnet. */
-enum class Tab(val label: String) { TODAY("Heute"), FOCUS("Fokus"), HABITS("Routinen"), CALENDAR("Kalender"), SPORT("Sport"), NOTES("Gedanken"), DIARY("Tagebuch") }
+/** DIARY hat keinen Platz in der Leiste und wird von „Heute“ aus geöffnet. */
+enum class Tab(val label: String) { TODAY("Heute"), HABITS("Routinen"), CALENDAR("Kalender"), SPORT("Sport"), DIARY("Tagebuch") }
 
 /** Uhrzeit und Anzahl der Rückkehren in die App, solange sie sichtbar ist. */
 data class Clock(val now: Long, val resumes: Int) {
@@ -67,7 +64,6 @@ data class Clock(val now: Long, val resumes: Int) {
 
 @Composable
 fun rememberClock(): Clock {
-    val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var resumes by remember { mutableIntStateOf(0) }
@@ -76,7 +72,6 @@ fun rememberClock(): Clock {
             resumes++
             while (true) {
                 now = System.currentTimeMillis()
-                FocusAlarm.finishIfDue(context)
                 delay(500)
             }
         }
@@ -91,17 +86,15 @@ fun App(start: Tab = Tab.TODAY, clock: Clock = rememberClock()) {
     BackHandler(tab != Tab.TODAY) { tab = Tab.TODAY }
     Scaffold(bottomBar = {
         NavigationBar {
-            Tab.entries.filter { it != Tab.NOTES && it != Tab.DIARY }.forEach { t ->
+            Tab.entries.filter { it != Tab.DIARY }.forEach { t ->
                 val icon = when (t) {
                     Tab.TODAY -> Icons.Rounded.WbSunny
-                    Tab.FOCUS -> Icons.Rounded.Timer
                     Tab.HABITS -> Icons.Rounded.CheckCircle
                     Tab.CALENDAR -> Icons.Rounded.CalendarMonth
                     Tab.SPORT -> Icons.Rounded.FitnessCenter
-                    Tab.NOTES -> Icons.Rounded.Lightbulb
-                    Tab.DIARY -> Icons.Rounded.Lightbulb
+                    Tab.DIARY -> Icons.Rounded.WbSunny
                 }
-                NavigationBarItem(selected = tab == t || ((tab == Tab.NOTES || tab == Tab.DIARY) && t == Tab.TODAY), onClick = { tab = t }, icon = { Icon(icon, null) },
+                NavigationBarItem(selected = tab == t || (tab == Tab.DIARY && t == Tab.TODAY), onClick = { tab = t }, icon = { Icon(icon, null) },
                     label = { Text(t.label, maxLines = 1, style = MaterialTheme.typography.labelSmall) })
             }
         }
@@ -110,11 +103,9 @@ fun App(start: Tab = Tab.TODAY, clock: Clock = rememberClock()) {
             saved.SaveableStateProvider(tab) {
                 when (tab) {
                     Tab.TODAY -> TodayScreen(clock) { tab = it }
-                    Tab.FOCUS -> FocusScreen(clock)
                     Tab.HABITS -> HabitsScreen(clock)
                     Tab.CALENDAR -> CalendarScreen(clock)
                     Tab.SPORT -> SportScreen(clock)
-                    Tab.NOTES -> NotesScreen { tab = it }
                     Tab.DIARY -> DiaryScreen(clock) { tab = it }
                 }
             }

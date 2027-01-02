@@ -21,10 +21,8 @@ Das ist keine eigenständige Android-App. Das Widget läuft nur in der Claude-Ap
 Im Ordner `android/` liegt eine eigenständige App (Kotlin, Jetpack Compose, ab Android 8), unabhängig vom Widget oben.
 
 - **Heute**: Begrüßung mit Oktopus, Spruch des Tages, Überblick
-- **Gedanken & Aufgaben**: spontane Gedanken festhalten, als Aufgabe (Privat, Arbeit, DRK) übernehmen, mit dem Fokus-Timer verbinden
 - **Tagebuch**: drei gute Dinge und was ich gelernt habe, pro Tag
 - **Garmin-Werte**: Schlaf, Schritte, Ruhepuls und Training über Health Connect (Garmin gibt sie dort ab Android 14 weiter); Hinweis beim Sport nach kurzer Nacht
-- **Fokus**: 25/5-Minuten-Timer mit Benachrichtigung
 - **Routinen**: vier Gewohnheiten, Wasser, Wochenkreise, Serie (ohne Buddy)
 - **Kalender**: Termine aus dem Handykalender (nur lesen), neue Termine über die Kalender-App
 - **Sport**: Challenge 2027, Tag n = n Wiederholungen, abwechselnd Burpees und Kniebeugen; optionales Tageslimit

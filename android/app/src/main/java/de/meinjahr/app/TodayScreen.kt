@@ -71,13 +71,6 @@ fun TodayScreen(clock: Clock, go: (Tab) -> Unit) = Screen {
     val evening = clock.hour >= 18
     if (evening) diary()
 
-    CapturePanel()
-    val open = data.tasks.count { !it.done }
-    Panel("Gedanken & Aufgaben", onClick = { go(Tab.NOTES) }) {
-        Muted("${data.notes.size} ${if (data.notes.size == 1) "Gedanke" else "Gedanken"} · $open offene ${if (open == 1) "Aufgabe" else "Aufgaben"}")
-        data.tasks.filterNot { it.done }.take(3).forEach { Text("• ${it.title}", maxLines = 1) }
-    }
-
     Panel("Gedanke des Tages") {
         Text("„${quoteFor(today)}“", style = MaterialTheme.typography.titleLarge, fontStyle = FontStyle.Italic)
     }
@@ -112,11 +105,6 @@ fun TodayScreen(clock: Clock, go: (Tab) -> Unit) = Screen {
         else if (events.isEmpty()) Muted("Heute steht nichts im Kalender.")
         events.take(4).forEach { EventLine(it) }
         if (events.size > 4) Muted("+ ${events.size - 4} weitere")
-    }
-
-    Panel("Fokus", onClick = { go(Tab.FOCUS) }) {
-        val n = data.rounds[today] ?: 0
-        Muted(if (data.timer.running) "Timer läuft" else "Heute $n ${if (n == 1) "Runde" else "Runden"} · ${n * 25} Minuten")
     }
 
     if (!evening) diary()
@@ -184,6 +172,5 @@ private fun writeBackup(c: Context, uri: Uri) = runCatching {
 
 private fun readBackup(c: Context, uri: Uri) = runCatching {
     val loaded = AppData.fromJson(c.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() })
-    FocusAlarm.cancel(c)
-    Store.update(c) { loaded.copy(timer = loaded.timer.copy(endAt = 0)) }
+    Store.update(c) { loaded }
 }.isSuccess
