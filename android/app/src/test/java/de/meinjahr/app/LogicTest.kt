@@ -62,6 +62,24 @@ class LogicTest {
         assertThrows(Exception::class.java) { AppData.fromJson("{}") }
     }
 
+    @Test fun thoughtBecomesATask() {
+        val a = AppData().addNote("  ", 1).addNote("Geschenk besorgen\nfür Samstag", 1)
+        val id = a.notes.single().id
+        val b = a.noteToTask(id, "DRK")
+        assertTrue(b.notes.isEmpty())
+        assertEquals("Geschenk besorgen", b.tasks.single().title)
+        assertEquals("Geschenk besorgen\nfür Samstag", b.tasks.single().details)
+        assertEquals(b, b.noteToTask(id, "DRK")) // doppelt getippt
+        assertEquals(b.addNote("neu", 2), AppData.fromJson(b.addNote("neu", 2).toJson()))
+    }
+
+    @Test fun dataFromVersion10StillLoads() {
+        val old = org.json.JSONObject(AppData(name = "Test").addWater(d1, 3).toJson()).apply { remove("notes"); remove("tasks") }
+        val a = AppData.fromJson(old.toString())
+        assertEquals(3, a.habitDay(d1).water)
+        assertTrue(a.notes.isEmpty() && a.tasks.isEmpty())
+    }
+
     @Test fun allDayAndMultiDayEvents() {
         val start = d1.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         val e = Event(1, "x", start, start + 2 * 86_400_000L, true, "", 0)

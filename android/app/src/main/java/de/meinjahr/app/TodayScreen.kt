@@ -5,10 +5,12 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
@@ -43,12 +46,22 @@ fun TodayScreen(clock: Clock, go: (Tab) -> Unit) = Screen {
     val today = clock.today
     var settings by rememberSaveable { mutableStateOf(false) }
 
-    Row(verticalAlignment = Alignment.Top) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Muted(today.format("EEEE, d. MMMM yyyy"), Modifier.weight(1f))
+        IconButton({ settings = true }) { Icon(Icons.Rounded.Settings, "Einstellungen") }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Muted(today.format("EEEE, d. MMMM yyyy"))
             Title(greeting(clock.hour) + if (data.name.isBlank()) "" else ",\n${data.name}")
         }
-        IconButton({ settings = true }) { Icon(Icons.Rounded.Settings, "Einstellungen") }
+        Image(painterResource(R.drawable.ic_octopus), "Oktopus", Modifier.size(120.dp))
+    }
+
+    CapturePanel()
+    val open = data.tasks.count { !it.done }
+    Panel("Gedanken & Aufgaben", onClick = { go(Tab.NOTES) }) {
+        Muted("${data.notes.size} ${if (data.notes.size == 1) "Gedanke" else "Gedanken"} · $open offene ${if (open == 1) "Aufgabe" else "Aufgaben"}")
+        data.tasks.filterNot { it.done }.take(3).forEach { Text("• ${it.title}", maxLines = 1) }
     }
 
     Panel("Gedanke des Tages") {

@@ -20,7 +20,8 @@ Das ist keine eigenständige Android-App. Das Widget läuft nur in der Claude-Ap
 
 Im Ordner `android/` liegt eine eigenständige App (Kotlin, Jetpack Compose, ab Android 8), unabhängig vom Widget oben.
 
-- **Heute**: Begrüßung, Spruch des Tages, Überblick
+- **Heute**: Begrüßung mit Oktopus, Spruch des Tages, Überblick
+- **Gedanken & Aufgaben**: spontane Gedanken festhalten, als Aufgabe (Privat, Arbeit, DRK) übernehmen, mit dem Fokus-Timer verbinden
 - **Fokus**: 25/5-Minuten-Timer mit Benachrichtigung
 - **Routinen**: vier Gewohnheiten, Wasser, Wochenkreise, Serie (ohne Buddy)
 - **Kalender**: Termine aus dem Handykalender (nur lesen), neue Termine über die Kalender-App

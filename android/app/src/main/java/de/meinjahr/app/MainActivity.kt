@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
@@ -27,6 +28,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,7 +48,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Tab(val label: String) { TODAY("Heute"), FOCUS("Fokus"), HABITS("Routinen"), CALENDAR("Kalender"), SPORT("Sport") }
+/** NOTES hat keinen Platz in der Leiste und wird von „Heute“ aus geöffnet. */
+enum class Tab(val label: String) { TODAY("Heute"), FOCUS("Fokus"), HABITS("Routinen"), CALENDAR("Kalender"), SPORT("Sport"), NOTES("Gedanken") }
 
 /** Uhrzeit und Anzahl der Rückkehren in die App, solange sie sichtbar ist. */
 data class Clock(val now: Long, val resumes: Int) {
@@ -77,29 +80,34 @@ fun rememberClock(): Clock {
 @Composable
 fun App(start: Tab = Tab.TODAY, clock: Clock = rememberClock()) {
     var tab by rememberSaveable { mutableStateOf(start) }
+    val saved = rememberSaveableStateHolder()
     BackHandler(tab != Tab.TODAY) { tab = Tab.TODAY }
     Scaffold(bottomBar = {
         NavigationBar {
-            Tab.entries.forEach { t ->
+            Tab.entries.filter { it != Tab.NOTES }.forEach { t ->
                 val icon = when (t) {
                     Tab.TODAY -> Icons.Rounded.WbSunny
                     Tab.FOCUS -> Icons.Rounded.Timer
                     Tab.HABITS -> Icons.Rounded.CheckCircle
                     Tab.CALENDAR -> Icons.Rounded.CalendarMonth
                     Tab.SPORT -> Icons.Rounded.FitnessCenter
+                    Tab.NOTES -> Icons.Rounded.Lightbulb
                 }
-                NavigationBarItem(selected = tab == t, onClick = { tab = t }, icon = { Icon(icon, null) },
+                NavigationBarItem(selected = tab == t || (tab == Tab.NOTES && t == Tab.TODAY), onClick = { tab = t }, icon = { Icon(icon, null) },
                     label = { Text(t.label, maxLines = 1, style = MaterialTheme.typography.labelSmall) })
             }
         }
     }) { pad ->
         Box(Modifier.padding(pad)) {
-            when (tab) {
-                Tab.TODAY -> TodayScreen(clock) { tab = it }
-                Tab.FOCUS -> FocusScreen(clock)
-                Tab.HABITS -> HabitsScreen(clock)
-                Tab.CALENDAR -> CalendarScreen(clock)
-                Tab.SPORT -> SportScreen(clock)
+            saved.SaveableStateProvider(tab) {
+                when (tab) {
+                    Tab.TODAY -> TodayScreen(clock) { tab = it }
+                    Tab.FOCUS -> FocusScreen(clock)
+                    Tab.HABITS -> HabitsScreen(clock)
+                    Tab.CALENDAR -> CalendarScreen(clock)
+                    Tab.SPORT -> SportScreen(clock)
+                    Tab.NOTES -> NotesScreen { tab = it }
+                }
             }
         }
     }

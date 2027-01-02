@@ -23,6 +23,13 @@ data class Timer(
     fun remaining(now: Long) = if (running) ((endAt - now + 999) / 1000).toInt().coerceIn(0, total) else left
 }
 
+/** Spontaner Gedanke, noch nicht einsortiert. */
+data class Note(val id: Long, val text: String, val createdAt: Long)
+
+data class Task(val id: Long, val title: String, val area: String, val done: Boolean = false, val details: String = "")
+
+val AREAS = listOf("Privat", "Arbeit", "DRK")
+
 data class AppData(
     val name: String = "",
     val cap: Int = 0,
@@ -32,7 +39,22 @@ data class AppData(
     val sportDone: Set<LocalDate> = emptySet(),
     val rounds: Map<LocalDate, Int> = emptyMap(),
     val timer: Timer = Timer(),
+    val notes: List<Note> = emptyList(),
+    val tasks: List<Task> = emptyList(),
 ) {
+    private fun nextId() = maxOf(notes.maxOfOrNull { it.id } ?: 0, tasks.maxOfOrNull { it.id } ?: 0) + 1
+
+    fun addNote(text: String, now: Long) =
+        if (text.isBlank()) this else copy(notes = listOf(Note(nextId(), text.trim(), now)) + notes)
+
+    /** Erste Zeile wird zum Titel. Passt nicht alles hinein, bleibt der ganze Gedanke als Notiz erhalten. */
+    fun noteToTask(id: Long, area: String): AppData {
+        val note = notes.find { it.id == id } ?: return this
+        val title = note.text.lineSequence().first().take(140)
+        val task = Task(nextId(), title, area, details = if (title == note.text) "" else note.text)
+        return copy(notes = notes - note, tasks = listOf(task) + tasks)
+    }
+
     fun habitDay(d: LocalDate) = habits[d] ?: HabitDay()
 
     fun toggleHabit(d: LocalDate, i: Int): AppData {
@@ -72,6 +94,10 @@ data class AppData(
         put("rounds", JSONObject().also { o -> rounds.forEach { (d, n) -> o.put(d.toString(), n) } })
         put("timer", JSONObject().put("isBreak", timer.isBreak).put("endAt", timer.endAt).put("left", timer.left)
             .put("task", timer.task).put("area", timer.area))
+        put("notes", JSONArray(notes.map { JSONObject().put("id", it.id).put("text", it.text).put("createdAt", it.createdAt) }))
+        put("tasks", JSONArray(tasks.map {
+            JSONObject().put("id", it.id).put("title", it.title).put("area", it.area).put("done", it.done).put("details", it.details)
+        }))
     }.toString()
 
     companion object {
@@ -85,7 +111,14 @@ data class AppData(
             val rounds = o.getJSONObject("rounds")
             val t = o.getJSONObject("timer")
             val names = o.getJSONArray("habitNames").let { a -> List(a.length()) { a.getString(it) } }
+            // Stände aus Version 1.0 haben diese beiden Listen noch nicht
+            fun <T> list(key: String, item: (JSONObject) -> T) =
+                o.optJSONArray(key)?.let { a -> List(a.length()) { item(a.getJSONObject(it)) } }.orEmpty()
             return AppData(
+                notes = list("notes") { Note(it.getLong("id"), it.getString("text"), it.getLong("createdAt")) },
+                tasks = list("tasks") {
+                    Task(it.getLong("id"), it.getString("title"), it.getString("area"), it.getBoolean("done"), it.getString("details"))
+                },
                 name = o.getString("name"),
                 cap = o.getInt("cap"),
                 habitNames = names.takeIf { it.size == Habits.DEFAULT.size } ?: Habits.DEFAULT,

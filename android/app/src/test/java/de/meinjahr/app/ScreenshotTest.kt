@@ -26,6 +26,7 @@ class ScreenshotTest {
         val today = now.toLocalDate()
         Store.update(c) {
             AppData(name = "Alex").addWater(today, 3).toggleHabit(today, 0)
+                .addNote("Wanderroute für Ostern suchen", 1).noteToTask(1, "Privat").addNote("Idee: Erste-Hilfe-Kurs auffrischen", 2)
         }
         val clock = Clock(now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), 1)
         compose.setContent { AppTheme { App(tab, clock) } }
@@ -37,4 +38,5 @@ class ScreenshotTest {
     @Test fun habits() = shot(Tab.HABITS)
     @Test fun calendar() = shot(Tab.CALENDAR)
     @Test fun sport() = shot(Tab.SPORT)
+    @Test fun notes() = shot(Tab.NOTES)
 }

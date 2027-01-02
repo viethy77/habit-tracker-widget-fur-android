@@ -70,7 +70,7 @@ fun FocusScreen(clock: Clock) = Screen {
         OutlinedTextField(t.task, { v -> Store.update(context) { it.copy(timer = it.timer.copy(task = v.take(140))) } },
             Modifier.fillMaxWidth(), placeholder = { Text("Aufgabe") }, singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Privat", "Arbeit", "DRK").forEach { a ->
+            AREAS.forEach { a ->
                 FilterChip(t.area == a, { Store.update(context) { it.copy(timer = it.timer.copy(area = a)) } }, { Text(a) })
             }
         }
