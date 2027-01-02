@@ -34,8 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 
@@ -46,10 +48,15 @@ class MainActivity : ComponentActivity() {
         Store.load(this)
         setContent { AppTheme { App() } }
     }
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch { Health.refresh(this@MainActivity) }
+    }
 }
 
-/** NOTES hat keinen Platz in der Leiste und wird von „Heute“ aus geöffnet. */
-enum class Tab(val label: String) { TODAY("Heute"), FOCUS("Fokus"), HABITS("Routinen"), CALENDAR("Kalender"), SPORT("Sport"), NOTES("Gedanken") }
+/** NOTES und DIARY haben keinen Platz in der Leiste und werden von „Heute“ aus geöffnet. */
+enum class Tab(val label: String) { TODAY("Heute"), FOCUS("Fokus"), HABITS("Routinen"), CALENDAR("Kalender"), SPORT("Sport"), NOTES("Gedanken"), DIARY("Tagebuch") }
 
 /** Uhrzeit und Anzahl der Rückkehren in die App, solange sie sichtbar ist. */
 data class Clock(val now: Long, val resumes: Int) {
@@ -84,7 +91,7 @@ fun App(start: Tab = Tab.TODAY, clock: Clock = rememberClock()) {
     BackHandler(tab != Tab.TODAY) { tab = Tab.TODAY }
     Scaffold(bottomBar = {
         NavigationBar {
-            Tab.entries.filter { it != Tab.NOTES }.forEach { t ->
+            Tab.entries.filter { it != Tab.NOTES && it != Tab.DIARY }.forEach { t ->
                 val icon = when (t) {
                     Tab.TODAY -> Icons.Rounded.WbSunny
                     Tab.FOCUS -> Icons.Rounded.Timer
@@ -92,8 +99,9 @@ fun App(start: Tab = Tab.TODAY, clock: Clock = rememberClock()) {
                     Tab.CALENDAR -> Icons.Rounded.CalendarMonth
                     Tab.SPORT -> Icons.Rounded.FitnessCenter
                     Tab.NOTES -> Icons.Rounded.Lightbulb
+                    Tab.DIARY -> Icons.Rounded.Lightbulb
                 }
-                NavigationBarItem(selected = tab == t || (tab == Tab.NOTES && t == Tab.TODAY), onClick = { tab = t }, icon = { Icon(icon, null) },
+                NavigationBarItem(selected = tab == t || ((tab == Tab.NOTES || tab == Tab.DIARY) && t == Tab.TODAY), onClick = { tab = t }, icon = { Icon(icon, null) },
                     label = { Text(t.label, maxLines = 1, style = MaterialTheme.typography.labelSmall) })
             }
         }
@@ -107,6 +115,7 @@ fun App(start: Tab = Tab.TODAY, clock: Clock = rememberClock()) {
                     Tab.CALENDAR -> CalendarScreen(clock)
                     Tab.SPORT -> SportScreen(clock)
                     Tab.NOTES -> NotesScreen { tab = it }
+                    Tab.DIARY -> DiaryScreen(clock) { tab = it }
                 }
             }
         }

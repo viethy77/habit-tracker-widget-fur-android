@@ -16,8 +16,8 @@ android {
         applicationId = "de.meinjahr.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         buildConfigField("String", "OWNER_NAME", "\"$ownerName\"")
     }
     signingConfigs {
@@ -49,6 +49,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.12.1")
     implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.health.connect:connect-client:1.1.0")
 
     testImplementation(bom)
     testImplementation("junit:junit:4.13.2")

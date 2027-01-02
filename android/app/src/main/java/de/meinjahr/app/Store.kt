@@ -28,6 +28,10 @@ data class Note(val id: Long, val text: String, val createdAt: Long)
 
 data class Task(val id: Long, val title: String, val area: String, val done: Boolean = false, val details: String = "")
 
+data class Diary(val good: List<String> = listOf("", "", ""), val learned: String = "") {
+    val blank get() = learned.isBlank() && good.all { it.isBlank() }
+}
+
 val AREAS = listOf("Privat", "Arbeit", "DRK")
 
 data class AppData(
@@ -41,7 +45,13 @@ data class AppData(
     val timer: Timer = Timer(),
     val notes: List<Note> = emptyList(),
     val tasks: List<Task> = emptyList(),
+    val diary: Map<LocalDate, Diary> = emptyMap(),
 ) {
+    fun diaryOf(d: LocalDate) = diary[d] ?: Diary()
+
+    /** Leere Einträge werden nicht aufgehoben. */
+    fun writeDiary(d: LocalDate, entry: Diary) = copy(diary = if (entry.blank) diary - d else diary + (d to entry))
+
     private fun nextId() = maxOf(notes.maxOfOrNull { it.id } ?: 0, tasks.maxOfOrNull { it.id } ?: 0) + 1
 
     fun addNote(text: String, now: Long) =
@@ -98,6 +108,9 @@ data class AppData(
         put("tasks", JSONArray(tasks.map {
             JSONObject().put("id", it.id).put("title", it.title).put("area", it.area).put("done", it.done).put("details", it.details)
         }))
+        put("diary", JSONObject().also { o ->
+            diary.forEach { (d, e) -> o.put(d.toString(), JSONObject().put("good", JSONArray(e.good)).put("learned", e.learned)) }
+        })
     }.toString()
 
     companion object {
@@ -114,7 +127,13 @@ data class AppData(
             // Stände aus Version 1.0 haben diese beiden Listen noch nicht
             fun <T> list(key: String, item: (JSONObject) -> T) =
                 o.optJSONArray(key)?.let { a -> List(a.length()) { item(a.getJSONObject(it)) } }.orEmpty()
+            val diary = o.optJSONObject("diary")
             return AppData(
+                diary = diary?.dates()?.mapValues { (_, k) ->
+                    val e = diary.getJSONObject(k)
+                    val good = e.getJSONArray("good")
+                    Diary(List(3) { good.optString(it) }, e.getString("learned"))
+                }.orEmpty(),
                 notes = list("notes") { Note(it.getLong("id"), it.getString("text"), it.getLong("createdAt")) },
                 tasks = list("tasks") {
                     Task(it.getLong("id"), it.getString("title"), it.getString("area"), it.getBoolean("done"), it.getString("details"))

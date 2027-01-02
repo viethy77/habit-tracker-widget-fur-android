@@ -54,8 +54,19 @@ fun TodayScreen(clock: Clock, go: (Tab) -> Unit) = Screen {
         Column(Modifier.weight(1f)) {
             Title(greeting(clock.hour) + if (data.name.isBlank()) "" else ",\n${data.name}")
         }
-        Image(painterResource(R.drawable.ic_octopus), "Oktopus", Modifier.size(120.dp))
+        Image(painterResource(R.drawable.octopus), "Oktopus", Modifier.size(140.dp))
     }
+
+    // Abends steht das Tagebuch oben, sonst weiter unten
+    val diary = @Composable {
+        val e = data.diaryOf(today)
+        Panel("Tagebuch", onClick = { go(Tab.DIARY) }) {
+            val good = e.good.count { it.isNotBlank() }
+            Muted(if (e.blank) "Drei gute Dinge und was du gelernt hast" else "$good von 3 guten Dingen" + if (e.learned.isBlank()) "" else " · Gelerntes notiert")
+        }
+    }
+    val evening = clock.hour >= 18
+    if (evening) diary()
 
     CapturePanel()
     val open = data.tasks.count { !it.done }
@@ -82,6 +93,8 @@ fun TodayScreen(clock: Clock, go: (Tab) -> Unit) = Screen {
         Panel { Text("Noch ${ChronoUnit.DAYS.between(today, LocalDate.of(YEAR, 1, 1))} Tage bis $YEAR") }
     }
 
+    HealthPanel(clock)
+
     val day = data.habitDay(today)
     Panel("Routinen", onClick = { go(Tab.HABITS) }) {
         Text("${day.done.size} von ${data.habitNames.size} · ${day.water}/$GOAL_WATER Gläser Wasser")
@@ -100,6 +113,8 @@ fun TodayScreen(clock: Clock, go: (Tab) -> Unit) = Screen {
         val n = data.rounds[today] ?: 0
         Muted(if (data.timer.running) "Timer läuft" else "Heute $n ${if (n == 1) "Runde" else "Runden"} · ${n * 25} Minuten")
     }
+
+    if (!evening) diary()
 
     if (settings) SettingsDialog { settings = false }
 }

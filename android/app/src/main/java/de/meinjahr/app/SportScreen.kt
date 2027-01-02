@@ -51,6 +51,8 @@ fun SportScreen(clock: Clock) = Screen {
         }
         Button({ Store.update(context) { it.addReps(day, target) } }, enabled = !complete) { Text("Alles geschafft") }
         if (done > 0 || complete) TextButton({ Store.update(context) { it.addReps(day, -Int.MAX_VALUE / 2) } }) { Text("Tag zurücksetzen") }
+        if (day == today && Health.vitals?.takeIf { it.day == today }?.shortNight == true)
+            Text("Laut Garmin war die Nacht kurz. Mach kleine Sätze oder hol den Rest an einem besseren Tag nach.")
         if (target > 50) Muted("Tipp: in Sätze aufteilen und über den Tag verteilen. Bei Schmerzen abbrechen.")
     }
 

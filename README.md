@@ -22,12 +22,14 @@ Im Ordner `android/` liegt eine eigenständige App (Kotlin, Jetpack Compose, ab 
 
 - **Heute**: Begrüßung mit Oktopus, Spruch des Tages, Überblick
 - **Gedanken & Aufgaben**: spontane Gedanken festhalten, als Aufgabe (Privat, Arbeit, DRK) übernehmen, mit dem Fokus-Timer verbinden
+- **Tagebuch**: drei gute Dinge und was ich gelernt habe, pro Tag
+- **Garmin-Werte**: Schlaf, Schritte, Ruhepuls und Training über Health Connect (Garmin gibt sie dort ab Android 14 weiter); Hinweis beim Sport nach kurzer Nacht
 - **Fokus**: 25/5-Minuten-Timer mit Benachrichtigung
 - **Routinen**: vier Gewohnheiten, Wasser, Wochenkreise, Serie (ohne Buddy)
 - **Kalender**: Termine aus dem Handykalender (nur lesen), neue Termine über die Kalender-App
 - **Sport**: Challenge 2027, Tag n = n Wiederholungen, abwechselnd Burpees und Kniebeugen; optionales Tageslimit
 
-Alle Einträge bleiben auf dem Gerät. Sicherung und Wiederherstellung unter Einstellungen.
+Die App sendet selbst nichts ins Netz. Ist die Android-Sicherung eingeschaltet, landen die Einträge (auch das Tagebuch) in deiner Google-Sicherung. Eine eigene Sicherungsdatei gibt es unter Einstellungen; sie ist unverschlüsselt.
 
 ### Bauen
 

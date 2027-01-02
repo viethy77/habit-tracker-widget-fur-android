@@ -28,6 +28,8 @@ class ScreenshotTest {
             AppData(name = "Alex").addWater(today, 3).toggleHabit(today, 0)
                 .addNote("Wanderroute für Ostern suchen", 1).noteToTask(1, "Privat").addNote("Idee: Erste-Hilfe-Kurs auffrischen", 2)
         }
+        Store.update(c) { it.writeDiary(today, Diary(listOf("Spaziergang in der Sonne", "Gutes Gespräch", ""), "Dass kleine Sätze reichen")) }
+        Health.vitals = Vitals(today, steps = 4210, sleepMinutes = 335, restingPulse = 58)
         val clock = Clock(now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), 1)
         compose.setContent { AppTheme { App(tab, clock) } }
         compose.onRoot().captureRoboImage("build/shots/${tab.name.lowercase()}.png")
@@ -39,4 +41,5 @@ class ScreenshotTest {
     @Test fun calendar() = shot(Tab.CALENDAR)
     @Test fun sport() = shot(Tab.SPORT)
     @Test fun notes() = shot(Tab.NOTES)
+    @Test fun diary() = shot(Tab.DIARY)
 }

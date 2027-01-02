@@ -74,10 +74,28 @@ class LogicTest {
     }
 
     @Test fun dataFromVersion10StillLoads() {
-        val old = org.json.JSONObject(AppData(name = "Test").addWater(d1, 3).toJson()).apply { remove("notes"); remove("tasks") }
+        val old = org.json.JSONObject(AppData(name = "Test").addWater(d1, 3).toJson()).apply { remove("notes"); remove("tasks"); remove("diary") }
         val a = AppData.fromJson(old.toString())
         assertEquals(3, a.habitDay(d1).water)
         assertTrue(a.notes.isEmpty() && a.tasks.isEmpty())
+    }
+
+    @Test fun diaryIsSavedAndEmptyEntriesVanish() {
+        val a = AppData().writeDiary(d1, Diary(listOf("Sonne", "", ""), "Knoten binden"))
+        assertEquals(a, AppData.fromJson(a.toJson()))
+        assertTrue(a.writeDiary(d1, Diary()).diary.isEmpty())
+    }
+
+    @Test fun sleepCountsOneSourceAndOnlyLastNight() {
+        val zone = ZoneId.of("Europe/Berlin")
+        fun at(day: Int, h: Int) = java.time.LocalDateTime.of(2027, 1, day, h, 0).atZone(zone).toInstant()
+        val sessions = listOf(
+            Sleep("garmin", at(1, 23), at(2, 6), java.time.Duration.ofMinutes(30)),
+            Sleep("handy", at(1, 23), at(2, 5)),
+            Sleep("garmin", at(1, 1), at(1, 8)), // vorletzte Nacht
+        )
+        assertEquals(390L, sleepMinutes(sessions, LocalDate.of(2027, 1, 2), zone))
+        assertEquals(null, sleepMinutes(emptyList(), d1, zone))
     }
 
     @Test fun allDayAndMultiDayEvents() {
