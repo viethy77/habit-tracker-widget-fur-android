@@ -128,6 +128,7 @@ fun TodayScreen(clock: Clock, go: (Tab) -> Unit) = Screen {
     }
 
     if (!evening) diary()
+    ClaudePanel(clock)
 
     if (settings) SettingsDialog { settings = false }
 }

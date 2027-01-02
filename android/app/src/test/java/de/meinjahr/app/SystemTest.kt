@@ -53,6 +53,30 @@ class SystemTest {
         assertEquals(0, alarms.scheduledAlarms.size)
     }
 
+    @Test fun widgetsRenderAndReactToTaps() {
+        Store.update(app) { AppData() }
+        val today = LocalDate.now()
+        fun view() = Widgets.day(app).apply(app, android.widget.FrameLayout(app))
+        view().findViewById<android.view.View>(R.id.plus).performClick()
+        view().findViewById<android.view.View>(R.id.habit1).performClick()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        // Robolectric stellt den Broadcast nach dem Klick nicht immer zu, deshalb direkt an den Empfänger
+        shadowOf(app).broadcastIntents.toList().forEach { if (it.component?.className == WaterWidget::class.java.name) Widgets.handle(app, it) }
+        assertEquals(1, Store.data.habitDay(today).water)
+        assertEquals(setOf(1), Store.data.habitDay(today).done)
+        assertEquals("Wasser 1/8", view().findViewById<android.widget.TextView>(R.id.water).text.toString())
+        Widgets.water(app).apply(app, android.widget.FrameLayout(app))
+        Widgets.sport(app).apply(app, android.widget.FrameLayout(app))
+    }
+
+    @Test fun weekSummaryContainsNoDiaryText() {
+        val today = LocalDate.of(2027, 1, 2)
+        val data = AppData(name = "Geheim").writeDiary(today, Diary(listOf("Vertraulich", "", ""), "Privat gelernt"))
+        val text = weekPrompt(data, today)
+        assertTrue("Tagebuch an 1 Tagen" in text)
+        assertTrue(listOf("Geheim", "Vertraulich", "Privat gelernt").none { it in text })
+    }
+
     @Test fun readsEventsFromThePhoneCalendar() {
         Robolectric.buildContentProvider(FakeCalendar::class.java).create("com.android.calendar")
         val day = LocalDate.of(2027, 1, 2)

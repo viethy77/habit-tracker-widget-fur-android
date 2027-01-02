@@ -157,5 +157,6 @@ object Store {
         load(c)
         data = change(data)
         prefs(c).edit().putString("data", data.toJson()).apply()
+        Widgets.refresh(c)
     }
 }

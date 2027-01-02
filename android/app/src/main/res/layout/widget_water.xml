@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg"
+    android:gravity="center_vertical" android:orientation="horizontal" android:padding="12dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView style="@style/W.Soft" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Wasser" />
+        <TextView android:id="@+id/water" style="@style/W.Big" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0/8" />
+    </LinearLayout>
+    <TextView android:id="@+id/plus" style="@style/W.Button" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:contentDescription="Ein Glas Wasser" android:text="+1" />
+</LinearLayout>
