@@ -1,0 +1,130 @@
+package de.meinjahr.app
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+
+const val FOCUS_SEC = 25 * 60
+const val BREAK_SEC = 5 * 60
+
+data class Timer(
+    val isBreak: Boolean = false,
+    val endAt: Long = 0,            // 0 = läuft nicht
+    val left: Int = FOCUS_SEC,
+    val task: String = "",
+    val area: String = "Privat",
+) {
+    val running get() = endAt > 0
+    val total get() = if (isBreak) BREAK_SEC else FOCUS_SEC
+    fun remaining(now: Long) = if (running) ((endAt - now + 999) / 1000).toInt().coerceIn(0, total) else left
+}
+
+data class AppData(
+    val name: String = "",
+    val cap: Int = 0,
+    val habitNames: List<String> = Habits.DEFAULT,
+    val habits: Map<LocalDate, HabitDay> = emptyMap(),
+    val reps: Map<LocalDate, Int> = emptyMap(),
+    val sportDone: Set<LocalDate> = emptySet(),
+    val rounds: Map<LocalDate, Int> = emptyMap(),
+    val timer: Timer = Timer(),
+) {
+    fun habitDay(d: LocalDate) = habits[d] ?: HabitDay()
+
+    fun toggleHabit(d: LocalDate, i: Int): AppData {
+        val e = habitDay(d)
+        return copy(habits = habits + (d to e.copy(done = if (i in e.done) e.done - i else e.done + i)))
+    }
+
+    fun addWater(d: LocalDate, delta: Int): AppData {
+        val e = habitDay(d)
+        return copy(habits = habits + (d to e.copy(water = (e.water + delta).coerceIn(0, 30))))
+    }
+
+    fun addReps(d: LocalDate, delta: Int): AppData {
+        val target = Challenge.target(d, cap)
+        val n = ((reps[d] ?: 0) + delta).coerceIn(0, target)
+        return copy(reps = reps + (d to n), sportDone = if (n >= target) sportDone + d else sportDone - d)
+    }
+
+    fun sportComplete(d: LocalDate) = d in sportDone
+
+    /** Bucht eine abgelaufene Runde genau einmal und schaltet zwischen Fokus und Pause um. */
+    fun finishTimerIfDue(now: Long, day: LocalDate): AppData {
+        if (!timer.running || now < timer.endAt) return this
+        val next = timer.copy(isBreak = !timer.isBreak, endAt = 0, left = if (timer.isBreak) FOCUS_SEC else BREAK_SEC)
+        return copy(timer = next, rounds = if (timer.isBreak) rounds else rounds + (day to (rounds[day] ?: 0) + 1))
+    }
+
+    fun toJson(): String = JSONObject().apply {
+        put("version", 1)
+        put("name", name); put("cap", cap)
+        put("habitNames", JSONArray(habitNames))
+        put("habits", JSONObject().also { o ->
+            habits.forEach { (d, h) -> o.put(d.toString(), JSONObject().put("done", JSONArray(h.done.toList())).put("water", h.water)) }
+        })
+        put("reps", JSONObject().also { o -> reps.forEach { (d, n) -> o.put(d.toString(), n) } })
+        put("sportDone", JSONArray(sportDone.map { it.toString() }))
+        put("rounds", JSONObject().also { o -> rounds.forEach { (d, n) -> o.put(d.toString(), n) } })
+        put("timer", JSONObject().put("isBreak", timer.isBreak).put("endAt", timer.endAt).put("left", timer.left)
+            .put("task", timer.task).put("area", timer.area))
+    }.toString()
+
+    companion object {
+        /** Wirft bei fremden oder kaputten Dateien, damit ein Import nichts überschreibt. */
+        fun fromJson(text: String): AppData {
+            val o = JSONObject(text)
+            require(o.getInt("version") == 1)
+            fun JSONObject.dates() = keys().asSequence().associateBy { LocalDate.parse(it) }
+            val h = o.getJSONObject("habits")
+            val r = o.getJSONObject("reps")
+            val rounds = o.getJSONObject("rounds")
+            val t = o.getJSONObject("timer")
+            val names = o.getJSONArray("habitNames").let { a -> List(a.length()) { a.getString(it) } }
+            return AppData(
+                name = o.getString("name"),
+                cap = o.getInt("cap"),
+                habitNames = names.takeIf { it.size == Habits.DEFAULT.size } ?: Habits.DEFAULT,
+                habits = h.dates().mapValues { (_, k) ->
+                    val e = h.getJSONObject(k)
+                    val done = e.getJSONArray("done")
+                    HabitDay(List(done.length()) { done.getInt(it) }.toSet(), e.getInt("water"))
+                },
+                reps = r.dates().mapValues { (_, k) -> r.getInt(k) },
+                sportDone = o.getJSONArray("sportDone").let { a -> List(a.length()) { LocalDate.parse(a.getString(it)) }.toSet() },
+                rounds = rounds.dates().mapValues { (_, k) -> rounds.getInt(k) },
+                timer = Timer(t.getBoolean("isBreak"), t.getLong("endAt"), t.getInt("left"), t.getString("task"), t.getString("area")),
+            )
+        }
+    }
+}
+
+/** Ein Speicher für Oberfläche und Wecker, beide laufen im selben Prozess. */
+object Store {
+    var data by mutableStateOf(AppData())
+        private set
+    private var loaded = false
+
+    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("meinjahr", Context.MODE_PRIVATE)
+
+    fun load(c: Context) {
+        if (loaded) return
+        val saved = prefs(c).getString("data", null)
+        data = if (saved == null) AppData(name = BuildConfig.OWNER_NAME) else runCatching { AppData.fromJson(saved) }.getOrElse {
+            // Unlesbaren Stand beiseitelegen statt beim nächsten Speichern zu überschreiben
+            prefs(c).edit().putString("data_defekt", saved).apply()
+            AppData(name = BuildConfig.OWNER_NAME)
+        }
+        loaded = true
+    }
+
+    fun update(c: Context, change: (AppData) -> AppData) {
+        load(c)
+        data = change(data)
+        prefs(c).edit().putString("data", data.toJson()).apply()
+    }
+}

@@ -15,3 +15,27 @@
 - `widget.json`: Name, Beschreibung und Änderungswünsche
 
 Das ist keine eigenständige Android-App. Das Widget läuft nur in der Claude-App. Die gespeicherten Einträge (Haken, Wasser) sind nicht Teil dieses Repositorys.
+
+## Android-App „Mein 2027“
+
+Im Ordner `android/` liegt eine eigenständige App (Kotlin, Jetpack Compose, ab Android 8), unabhängig vom Widget oben.
+
+- **Heute**: Begrüßung, Spruch des Tages, Überblick
+- **Fokus**: 25/5-Minuten-Timer mit Benachrichtigung
+- **Routinen**: vier Gewohnheiten, Wasser, Wochenkreise, Serie (ohne Buddy)
+- **Kalender**: Termine aus dem Handykalender (nur lesen), neue Termine über die Kalender-App
+- **Sport**: Challenge 2027, Tag n = n Wiederholungen, abwechselnd Burpees und Kniebeugen; optionales Tageslimit
+
+Alle Einträge bleiben auf dem Gerät. Sicherung und Wiederherstellung unter Einstellungen.
+
+### Bauen
+
+Braucht JDK 17+ und das Android SDK (Platform 36).
+
+```sh
+cd android
+./gradlew testDebugUnitTest
+./gradlew assembleRelease -PownerName=DeinName -PkeystoreFile=/pfad/meinjahr.keystore -PkeystorePassword=...
+```
+
+Ohne `keystoreFile` wird mit dem Debug-Schlüssel signiert. Updates lassen sich nur mit demselben Schlüssel über eine installierte App spielen.
