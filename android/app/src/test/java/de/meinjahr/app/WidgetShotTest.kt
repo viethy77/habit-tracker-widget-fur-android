@@ -34,5 +34,7 @@ class WidgetShotTest {
 
     @Test fun water() = shot("water", 160, 80) { Widgets.water(app) }
     @Test fun sport() = shot("sport", 170, 180) { Widgets.sport(app) }
-    @Test fun day() = shot("day", 300, 300) { Widgets.day(app) }
+    @Test fun day() = shot("day", 320, 340) { Widgets.day(app) }
+    @Test fun daySmallest() = shot("day_min", 250, 270) { Widgets.day(app) }
+    @Test fun dayTall() = shot("day_tall", 360, 460) { Widgets.day(app) }
 }
