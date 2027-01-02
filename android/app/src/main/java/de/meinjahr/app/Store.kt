@@ -46,6 +46,7 @@ data class AppData(
     val notes: List<Note> = emptyList(),
     val tasks: List<Task> = emptyList(),
     val diary: Map<LocalDate, Diary> = emptyMap(),
+    val hiddenCalendars: Set<Long> = emptySet(),
 ) {
     fun diaryOf(d: LocalDate) = diary[d] ?: Diary()
 
@@ -108,6 +109,7 @@ data class AppData(
         put("tasks", JSONArray(tasks.map {
             JSONObject().put("id", it.id).put("title", it.title).put("area", it.area).put("done", it.done).put("details", it.details)
         }))
+        put("hiddenCalendars", JSONArray(hiddenCalendars.toList()))
         put("diary", JSONObject().also { o ->
             diary.forEach { (d, e) -> o.put(d.toString(), JSONObject().put("good", JSONArray(e.good)).put("learned", e.learned)) }
         })
@@ -129,6 +131,7 @@ data class AppData(
                 o.optJSONArray(key)?.let { a -> List(a.length()) { item(a.getJSONObject(it)) } }.orEmpty()
             val diary = o.optJSONObject("diary")
             return AppData(
+                hiddenCalendars = o.optJSONArray("hiddenCalendars")?.let { a -> List(a.length()) { a.getLong(it) }.toSet() }.orEmpty(),
                 diary = diary?.dates()?.mapValues { (_, k) ->
                     val e = diary.getJSONObject(k)
                     val good = e.getJSONArray("good")

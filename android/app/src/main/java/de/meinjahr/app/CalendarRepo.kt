@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
+import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Instances
 import java.time.Instant
 import java.time.LocalDate
@@ -22,11 +23,29 @@ data class Event(val id: Long, val title: String, val begin: Long, val end: Long
     }
 }
 
+data class Cal(val id: Long, val name: String, val account: String, val synced: Boolean, val color: Int)
+
 /** Liest nur. Anlegen und Ändern übernimmt die Kalender-App des Handys. */
 object CalendarRepo {
     fun allowed(c: Context) = c.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
-    fun events(c: Context, from: LocalDate, until: LocalDate): List<Event> {
+    /** Alle Kalender, die Android kennt, auch ausgeblendete und nicht synchronisierte. */
+    fun calendars(c: Context): List<Cal> {
+        if (!allowed(c)) return emptyList()
+        val columns = arrayOf(Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME, Calendars.SYNC_EVENTS,
+            Calendars.CALENDAR_COLOR)
+        return runCatching {
+            c.contentResolver.query(Calendars.CONTENT_URI, columns, null, null, null)?.use { q ->
+                buildList {
+                    while (q.moveToNext()) add(Cal(q.getLong(0), q.getString(1) ?: "(ohne Namen)", q.getString(2).orEmpty(),
+                        q.getInt(3) == 1, q.getInt(4)))
+                }
+            }.orEmpty()
+        }.getOrDefault(emptyList()).sortedWith(compareBy({ it.account }, { it.name }))
+    }
+
+    /** [hidden] sind die in dieser App abgewählten Kalender. Was die Kalender-App ausblendet, spielt keine Rolle. */
+    fun events(c: Context, from: LocalDate, until: LocalDate, hidden: Set<Long> = emptySet()): List<Event> {
         if (!allowed(c)) return emptyList()
         val zone = ZoneId.systemDefault()
         // Ein Tag Rand, weil ganztägige Termine in UTC liegen
@@ -35,11 +54,11 @@ object CalendarRepo {
             ContentUris.appendId(it, until.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
         }.build()
         val columns = arrayOf(Instances.EVENT_ID, Instances.TITLE, Instances.BEGIN, Instances.END, Instances.ALL_DAY,
-            Instances.EVENT_LOCATION, Instances.DISPLAY_COLOR)
+            Instances.EVENT_LOCATION, Instances.DISPLAY_COLOR, Instances.CALENDAR_ID)
         return runCatching {
-            c.contentResolver.query(uri, columns, "${Instances.VISIBLE}=1", null, "${Instances.BEGIN} ASC")?.use { q ->
+            c.contentResolver.query(uri, columns, null, null, "${Instances.BEGIN} ASC")?.use { q ->
                 buildList {
-                    while (q.moveToNext()) add(Event(q.getLong(0), q.getString(1) ?: "(ohne Titel)", q.getLong(2), q.getLong(3),
+                    while (q.moveToNext()) if (q.getLong(7) !in hidden) add(Event(q.getLong(0), q.getString(1) ?: "(ohne Titel)", q.getLong(2), q.getLong(3),
                         q.getInt(4) == 1, q.getString(5).orEmpty(), q.getInt(6)))
                 }
             }.orEmpty()

@@ -104,7 +104,9 @@ fun TodayScreen(clock: Clock, go: (Tab) -> Unit) = Screen {
         Muted("Serie: ${Habits.streak(data.habits, today)} volle Tage")
     }
 
-    val events = remember(today, clock.resumes) { CalendarRepo.byDay(CalendarRepo.events(context, today, today.plusDays(1)))[today].orEmpty() }
+    val events = remember(today, clock.resumes, data.hiddenCalendars) {
+        CalendarRepo.byDay(CalendarRepo.events(context, today, today.plusDays(1), data.hiddenCalendars))[today].orEmpty()
+    }
     Panel("Termine heute", onClick = { go(Tab.CALENDAR) }) {
         if (!CalendarRepo.allowed(context)) Muted("Tippe hier, um deinen Kalender zu verbinden.")
         else if (events.isEmpty()) Muted("Heute steht nichts im Kalender.")

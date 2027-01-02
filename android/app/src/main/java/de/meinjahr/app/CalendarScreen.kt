@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,8 +86,9 @@ fun CalendarScreen(clock: Clock) = Screen {
     }
 
     val month = YearMonth.from(selected)
-    val events = remember(month, clock.resumes, asked) {
-        CalendarRepo.byDay(CalendarRepo.events(context, month.atDay(1), month.atEndOfMonth()))
+    val hidden = Store.data.hiddenCalendars
+    val events = remember(month, clock.resumes, asked, hidden) {
+        CalendarRepo.byDay(CalendarRepo.events(context, month.atDay(1), month.atEndOfMonth(), hidden))
     }
 
     Panel {
@@ -129,4 +132,31 @@ fun CalendarScreen(clock: Clock) = Screen {
         list.forEach { e -> EventLine(e) { CalendarRepo.openEvent(context, e) } }
     }
     Button({ CalendarRepo.newEvent(context, selected) }, Modifier.fillMaxWidth()) { Text("Neuer Termin") }
+    CalendarChoice(remember(clock.resumes, asked) { CalendarRepo.calendars(context) })
+}
+
+@Composable
+private fun CalendarChoice(calendars: List<Cal>) {
+    val context = LocalContext.current
+    var open by rememberSaveable { mutableStateOf(false) }
+    val hidden = Store.data.hiddenCalendars
+    Panel("Welche Kalender?") {
+        TextButton({ open = !open }) {
+            Text(if (open) "Liste schließen" else "${calendars.count { it.id !in hidden && it.synced }} von ${calendars.size} werden angezeigt")
+        }
+        if (!open) return@Panel
+        calendars.forEach { cal ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(cal.id !in hidden && cal.synced, { on ->
+                    Store.update(context) { it.copy(hiddenCalendars = if (on) it.hiddenCalendars - cal.id else it.hiddenCalendars + cal.id) }
+                }, enabled = cal.synced)
+                Box(Modifier.size(10.dp).background(Color(cal.color).copy(alpha = 1f), CircleShape))
+                Column(Modifier.padding(start = 8.dp)) {
+                    Text(cal.name)
+                    Muted(if (cal.synced) cal.account else "${cal.account} · Synchronisierung ist aus")
+                }
+            }
+        }
+        Muted("Fehlt ein Kalender in dieser Liste oder ist seine Synchronisierung aus, schalte sie in deiner Kalender-App ein (Einstellungen, Kalender antippen, „Synchronisieren“). Danach hierher zurückkehren.")
+    }
 }

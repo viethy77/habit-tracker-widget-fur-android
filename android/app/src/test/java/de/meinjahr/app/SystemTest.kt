@@ -27,7 +27,7 @@ class FakeCalendar : ContentProvider() {
             val begin = LocalDate.of(2027, 1, 2).atTime(10, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             val row = mapOf(Instances.EVENT_ID to 7L, Instances.TITLE to "Zahnarzt", Instances.BEGIN to begin,
                 Instances.END to begin + 3_600_000, Instances.ALL_DAY to 0, Instances.EVENT_LOCATION to "Praxis",
-                Instances.DISPLAY_COLOR to -0xbb8000)
+                Instances.DISPLAY_COLOR to -0xbb8000, Instances.CALENDAR_ID to 3L)
             addRow(columns.map { row[it] })
         }
     override fun getType(uri: Uri): String? = null
@@ -48,6 +48,7 @@ class SystemTest {
         shadowOf(app).grantPermissions(Manifest.permission.READ_CALENDAR)
         val e = CalendarRepo.byDay(CalendarRepo.events(app, day, day))[day]!!.single()
         assertEquals(listOf("Zahnarzt", "Praxis"), listOf(e.title, e.place))
+        assertTrue(CalendarRepo.events(app, day, day, setOf(3L)).isEmpty()) // abgewählter Kalender
     }
 
     @Test fun timerSetsAnAlarmAndNotifiesWhenDue() {
