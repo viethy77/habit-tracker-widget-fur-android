@@ -16,7 +16,7 @@
 
 Das ist keine eigenständige Android-App. Das Widget läuft nur in der Claude-App. Die gespeicherten Einträge (Haken, Wasser) sind nicht Teil dieses Repositorys.
 
-## Android-App „Mein 2027“
+## Android-App „Ankerplatz“
 
 Im Ordner `android/` liegt eine eigenständige App (Kotlin, Jetpack Compose, ab Android 8), unabhängig vom Widget oben.
 

@@ -57,6 +57,9 @@ fun TodayScreen(clock: Clock, go: (Tab) -> Unit) = Screen {
         Image(painterResource(R.drawable.octopus), "Oktopus", Modifier.size(140.dp))
     }
 
+    Text("Jeder Tag hat seine Gezeiten.", style = MaterialTheme.typography.titleMedium, fontStyle = FontStyle.Italic,
+        color = MaterialTheme.colorScheme.primary)
+
     // Abends steht das Tagebuch oben, sonst weiter unten
     val diary = @Composable {
         val e = data.diaryOf(today)
@@ -153,7 +156,7 @@ private fun SettingsDialog(close: () -> Unit) {
                     OutlinedTextField(value, { v -> names = names.toMutableList().also { it[i] = v.take(40) } },
                         label = { Text("Routine ${i + 1}") }, singleLine = true)
                 }
-                OutlinedButton({ export.launch("mein-2027-sicherung.json") }) { Text("Daten sichern") }
+                OutlinedButton({ export.launch("ankerplatz-sicherung.json") }) { Text("Daten sichern") }
                 OutlinedButton({ import.launch(arrayOf("*/*")) }) { Text("Sicherung laden") }
                 Muted("„Sicherung laden“ ersetzt alle Einträge in der App.")
             }

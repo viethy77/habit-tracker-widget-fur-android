@@ -14,7 +14,7 @@ class PrivacyActivity : ComponentActivity() {
                 Surface {
                     Screen {
                         Title("Deine Gesundheitsdaten")
-                        Text("Mein 2027 liest Schritte, Schlaf, Ruhepuls und Training aus Health Connect und zeigt sie auf deinem Handy an. " +
+                        Text("Ankerplatz liest Schritte, Schlaf, Ruhepuls und Training aus Health Connect und zeigt sie auf deinem Handy an. " +
                             "Die App speichert diese Werte nicht, schreibt nichts zurück und sendet nichts weiter. " +
                             "Die Freigabe kannst du jederzeit in Health Connect widerrufen.")
                     }
