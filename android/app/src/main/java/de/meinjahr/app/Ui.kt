@@ -100,11 +100,12 @@ fun DaySwitcher(day: LocalDate, today: LocalDate, min: LocalDate, onDay: (LocalD
     }
 
 @Composable
-fun Dot(done: Boolean, size: Dp, outline: Color = MaterialTheme.colorScheme.outline, onClick: (() -> Unit)? = null) {
+fun Dot(done: Boolean, size: Dp, outline: Color = MaterialTheme.colorScheme.outline, easy: Boolean = false, onClick: (() -> Unit)? = null) {
     val fill = MaterialTheme.colorScheme.tertiary
-    var m = Modifier.size(size).background(if (done) fill else outline.copy(alpha = 0.18f), CircleShape)
+    var m = Modifier.size(size).background(if (done) fill else if (easy) fill.copy(alpha = 0.4f) else outline.copy(alpha = 0.18f), CircleShape)
     if (onClick != null) m = m.clickable(onClick = onClick)
     Box(m, contentAlignment = Alignment.Center) {
-        if (done) Icon(Icons.Rounded.Check, "erledigt", Modifier.size(size * 0.7f), tint = MaterialTheme.colorScheme.onTertiary)
+        if (done || easy) Icon(Icons.Rounded.Check, if (done) "erledigt" else "leichter Tag", Modifier.size(size * 0.7f),
+            tint = MaterialTheme.colorScheme.onTertiary)
     }
 }

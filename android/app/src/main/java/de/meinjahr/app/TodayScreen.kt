@@ -1,5 +1,13 @@
 package de.meinjahr.app
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Button
+import android.provider.Settings
+import android.os.Build
+import android.content.Intent
+import android.app.TimePickerDialog
+import android.Manifest
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -60,6 +68,18 @@ fun TodayScreen(clock: Clock, go: (Tab) -> Unit) = Screen {
     Text("Jeder Tag hat seine Gezeiten.", style = MaterialTheme.typography.titleMedium, fontStyle = FontStyle.Italic,
         color = MaterialTheme.colorScheme.primary)
 
+    var asked by remember { mutableIntStateOf(0) }
+    val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { asked++ }
+    val wanted = data.reminders.morningOn || data.reminders.eveningOn
+    if (wanted && remember(clock.resumes, asked) { !Reminder.allowed(context) }) Panel("Erinnerungen") {
+        Muted("Damit ${clockText(data.reminders.morning)} und ${clockText(data.reminders.evening)} Uhr ankommen, braucht die App Benachrichtigungen.")
+        Button({
+            if (Build.VERSION.SDK_INT >= 33 && asked == 0) notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+        }) { Text("Erlauben") }
+    }
+
     // Abends steht das Tagebuch oben, sonst weiter unten
     val diary = @Composable {
         val e = data.diaryOf(today)
@@ -83,7 +103,7 @@ fun TodayScreen(clock: Clock, go: (Tab) -> Unit) = Screen {
         val target = Challenge.target(today, data.cap)
         Panel("Sport-Challenge", onClick = { go(Tab.SPORT) }) {
             Text("$target × ${Challenge.exercise(today).label}", style = MaterialTheme.typography.headlineSmall)
-            Muted(if (data.sportComplete(today)) "Geschafft ✓" else "${data.reps[today] ?: 0} von $target erledigt")
+            Muted(if (data.sportComplete(today)) "Geschafft ✓" else if (today in data.jokers) "Jokertag" else "${data.reps[today] ?: 0} von $target erledigt")
         }
     } else if (today.year < YEAR) {
         Panel { Text("Noch ${ChronoUnit.DAYS.between(today, LocalDate.of(YEAR, 1, 1))} Tage bis $YEAR") }
@@ -94,7 +114,7 @@ fun TodayScreen(clock: Clock, go: (Tab) -> Unit) = Screen {
     val day = data.habitDay(today)
     Panel("Routinen", onClick = { go(Tab.HABITS) }) {
         Text("${day.done.size} von ${data.habitNames.size} · ${day.water}/$GOAL_WATER Gläser Wasser")
-        Muted("Serie: ${Habits.streak(data.habits, today)} volle Tage")
+        Muted("Serie: ${data.streak(today)} volle Tage" + if (today in data.easy) " · heute reicht wenig" else "")
     }
 
     val events = remember(today, clock.resumes, data.hiddenCalendars) {
@@ -118,6 +138,7 @@ private fun SettingsDialog(close: () -> Unit) {
     var name by remember { mutableStateOf(Store.data.name) }
     var cap by remember { mutableStateOf(Store.data.cap) }
     var names by remember { mutableStateOf(Store.data.habitNames) }
+    var reminders by remember { mutableStateOf(Store.data.reminders) }
 
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) toast(context, if (writeBackup(context, uri)) "Sicherung gespeichert" else "Sichern hat nicht geklappt")
@@ -136,6 +157,10 @@ private fun SettingsDialog(close: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(name, { name = it.take(30) }, label = { Text("Dein Name") }, singleLine = true)
+                ReminderRow("Morgens", reminders.morningOn, reminders.morning,
+                    { reminders = reminders.copy(morningOn = it) }, { reminders = reminders.copy(morning = it) })
+                ReminderRow("Abends", reminders.eveningOn, reminders.evening,
+                    { reminders = reminders.copy(eveningOn = it) }, { reminders = reminders.copy(evening = it) })
                 Text("Sport: höchstens pro Tag")
                 listOf(listOf(0 to "Ohne Limit", 30 to "30"), listOf(50 to "50", 100 to "100")).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -154,14 +179,27 @@ private fun SettingsDialog(close: () -> Unit) {
         confirmButton = {
             TextButton({
                 Store.update(context) {
-                    it.copy(name = name.trim(), cap = cap,
+                    it.copy(name = name.trim(), cap = cap, reminders = reminders,
                         habitNames = names.mapIndexed { i, n -> n.trim().ifBlank { Habits.DEFAULT[i] } })
                 }
+                Reminder.schedule(context)
                 close()
             }) { Text("Speichern") }
         },
         dismissButton = { TextButton(close) { Text("Abbrechen") } },
     )
+}
+
+@Composable
+private fun ReminderRow(label: String, on: Boolean, minutes: Int, setOn: (Boolean) -> Unit, setTime: (Int) -> Unit) {
+    val context = LocalContext.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("$label erinnern", Modifier.weight(1f))
+        TextButton({ TimePickerDialog(context, { _, h, m -> setTime(h * 60 + m) }, minutes / 60, minutes % 60, true).show() }, enabled = on) {
+            Text(clockText(minutes))
+        }
+        Switch(on, setOn)
+    }
 }
 
 private fun toast(c: Context, text: String) = Toast.makeText(c, text, Toast.LENGTH_SHORT).show()
@@ -173,4 +211,5 @@ private fun writeBackup(c: Context, uri: Uri) = runCatching {
 private fun readBackup(c: Context, uri: Uri) = runCatching {
     val loaded = AppData.fromJson(c.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() })
     Store.update(c) { loaded }
+    Reminder.schedule(c)
 }.isSuccess

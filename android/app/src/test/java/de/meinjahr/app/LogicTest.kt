@@ -81,6 +81,43 @@ class LogicTest {
         assertEquals(null, sleepMinutes(emptyList(), d1, zone))
     }
 
+    @Test fun twoJokersPerMonth() {
+        var a = AppData().useJoker(d1).useJoker(d1.plusDays(1))
+        assertEquals(0, a.jokersLeft(d1))
+        assertEquals(a, a.useJoker(d1.plusDays(2)))
+        assertEquals(2, a.jokersLeft(d1.plusMonths(1)))
+        a = a.addReps(d1, 1) // doch noch geschafft: Joker kommt zurück
+        assertEquals(1, a.jokersLeft(d1))
+    }
+
+    @Test fun easyDayKeepsTheStreakWithoutRaisingIt() {
+        val mon = LocalDate.of(2027, 1, 4)
+        fun AppData.fullDay(d: LocalDate) = addWater(d, 8).toggleHabit(d, 0).toggleHabit(d, 1).toggleHabit(d, 2)
+        var a = AppData().fullDay(mon).makeEasy(mon.plusDays(1), mon.plusDays(1))
+        assertFalse(a.easyDone(mon.plusDays(1)))
+        a = a.addWater(mon.plusDays(1), 1).writeDiary(mon.plusDays(1), Diary(listOf("Sonne", "", "")))
+        a = a.fullDay(mon.plusDays(2))
+        assertEquals(2, a.streak(mon.plusDays(2)))
+        assertEquals(a, AppData.fromJson(a.toJson()))
+    }
+
+    @Test fun easyDaysAreLimited() {
+        val mon = LocalDate.of(2027, 1, 4)
+        val a = AppData().makeEasy(mon, mon).makeEasy(mon.plusDays(1), mon.plusDays(1))
+        assertFalse(a.canBeEasy(mon.plusDays(2), mon.plusDays(2)))   // zwei pro Woche
+        assertTrue(a.canBeEasy(mon.plusDays(7), mon.plusDays(7)))
+        assertFalse(AppData().canBeEasy(mon, mon.plusDays(2)))       // zu spät
+    }
+
+    @Test fun reminderTimesAndTexts() {
+        val now = java.time.LocalDateTime.of(2027, 1, 2, 7, 30)
+        assertEquals(now.plusDays(1), nextTrigger(now, 450))
+        assertEquals(now.withHour(20), nextTrigger(now, 20 * 60 + 30))
+        assertEquals("Heute: 2 × Kniebeugen", reminderText(AppData(), true, d1.plusDays(1))!!.second)
+        val full = AppData().writeDiary(d1, Diary(listOf("a", "b", "c"), "d"))
+        assertEquals(null, reminderText(full, false, d1))
+    }
+
     @Test fun allDayAndMultiDayEvents() {
         val start = d1.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         val e = Event(1, "x", start, start + 2 * 86_400_000L, true, "", 0)

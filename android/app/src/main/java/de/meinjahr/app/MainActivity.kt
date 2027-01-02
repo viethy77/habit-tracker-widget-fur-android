@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        Reminder.schedule(this)
         lifecycleScope.launch { Health.refresh(this@MainActivity) }
     }
 }

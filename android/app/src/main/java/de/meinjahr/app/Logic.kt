@@ -5,6 +5,8 @@ import java.time.LocalDate
 const val YEAR = 2027
 const val GOAL_WATER = 8
 const val BACK_DAYS = 30L
+const val JOKERS_PER_MONTH = 2
+const val EASY_PER_WEEK = 2
 
 enum class Exercise(val label: String) { BURPEE("Burpees"), SQUAT("Kniebeugen") }
 
@@ -27,12 +29,14 @@ object Habits {
     /** Voller Tag: alle Gläser Wasser und höchstens eine Gewohnheit offen. */
     fun full(day: HabitDay?) = day != null && day.water >= GOAL_WATER && day.done.size >= DEFAULT.size - 1
 
-    /** Serie voller Tage; ein noch offener heutiger Tag bricht sie nicht. */
-    fun streak(log: Map<LocalDate, HabitDay>, today: LocalDate): Int {
-        var day = if (full(log[today])) today else today.minusDays(1)
+    /** Serie voller Tage. Erfüllte leichte Tage halten sie, zählen aber nicht mit. Ein offener heutiger Tag bricht sie nicht. */
+    fun streak(log: Map<LocalDate, HabitDay>, today: LocalDate, easyDone: (LocalDate) -> Boolean = { false }): Int {
+        var day = if (full(log[today]) || easyDone(today)) today else today.minusDays(1)
         var n = 0
-        while (full(log[day])) { n++; day = day.minusDays(1) }
-        return n
+        while (true) {
+            if (full(log[day])) n++ else if (!easyDone(day)) return n
+            day = day.minusDays(1)
+        }
     }
 }
 

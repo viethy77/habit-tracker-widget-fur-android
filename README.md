@@ -21,6 +21,8 @@ Das ist keine eigenständige Android-App. Das Widget läuft nur in der Claude-Ap
 Im Ordner `android/` liegt eine eigenständige App (Kotlin, Jetpack Compose, ab Android 8), unabhängig vom Widget oben.
 
 - **Heute**: Begrüßung mit Oktopus, Spruch des Tages, Überblick
+- **Erinnerungen**: morgens und abends, Zeiten einstellbar
+- **Für schwache Tage**: 2 Jokertage pro Monat beim Sport; „Heute reicht wenig“ hält die Serie (1 Glas Wasser, 1 guter Moment, höchstens 2-mal pro Woche)
 - **Tagebuch**: drei gute Dinge und was ich gelernt habe, pro Tag
 - **Garmin-Werte**: Schlaf, Schritte, Ruhepuls und Training über Health Connect (Garmin gibt sie dort ab Android 14 weiter); Hinweis beim Sport nach kurzer Nacht
 - **Routinen**: vier Gewohnheiten, Wasser, Wochenkreise, Serie (ohne Buddy)

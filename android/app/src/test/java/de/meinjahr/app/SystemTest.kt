@@ -39,6 +39,20 @@ class FakeCalendar : ContentProvider() {
 class SystemTest {
     private val app get() = RuntimeEnvironment.getApplication()
 
+    @Test fun remindersAreScheduledAndShown() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val alarms = shadowOf(app.getSystemService(android.app.AlarmManager::class.java))
+        val notes = shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
+        Store.update(app) { AppData() }
+        Reminder.schedule(app)
+        assertEquals(2, alarms.scheduledAlarms.size)
+        ReminderReceiver().onReceive(app, android.content.Intent("de.meinjahr.app.MORNING"))
+        assertEquals("Guten Morgen", notes.allNotifications.single().extras.getString("android.title"))
+        Store.update(app) { it.copy(reminders = Reminders(morningOn = false, eveningOn = false)) }
+        Reminder.schedule(app)
+        assertEquals(0, alarms.scheduledAlarms.size)
+    }
+
     @Test fun readsEventsFromThePhoneCalendar() {
         Robolectric.buildContentProvider(FakeCalendar::class.java).create("com.android.calendar")
         val day = LocalDate.of(2027, 1, 2)

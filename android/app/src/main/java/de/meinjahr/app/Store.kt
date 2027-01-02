@@ -24,12 +24,34 @@ data class AppData(
     val sportDone: Set<LocalDate> = emptySet(),
     val diary: Map<LocalDate, Diary> = emptyMap(),
     val hiddenCalendars: Set<Long> = emptySet(),
+    val jokers: Set<LocalDate> = emptySet(),
+    val easy: Set<LocalDate> = emptySet(),
+    val reminders: Reminders = Reminders(),
     val archive: Map<String, String> = emptyMap(),
 ) {
     fun diaryOf(d: LocalDate) = diary[d] ?: Diary()
 
     /** Leere Einträge werden nicht aufgehoben. */
     fun writeDiary(d: LocalDate, entry: Diary) = copy(diary = if (entry.blank) diary - d else diary + (d to entry))
+
+    fun jokersLeft(d: LocalDate) = JOKERS_PER_MONTH - jokers.count { it.year == d.year && it.month == d.month }
+
+    /** Ein Jokertag erlässt die Übung; ein schon geschaffter Tag braucht keinen. */
+    fun useJoker(d: LocalDate) = if (sportComplete(d) || jokersLeft(d) <= 0) this else copy(jokers = jokers + d)
+
+    private fun monday(d: LocalDate) = d.minusDays(d.dayOfWeek.value - 1L)
+    fun easyLeft(d: LocalDate) = EASY_PER_WEEK - easy.count { monday(it) == monday(d) }
+
+    /** „Heute reicht wenig“ gibt es nur für heute und gestern. */
+    fun canBeEasy(d: LocalDate, today: LocalDate) =
+        d !in easy && d <= today && d >= today.minusDays(1) && easyLeft(d) > 0 && !Habits.full(habits[d])
+
+    fun makeEasy(d: LocalDate, today: LocalDate) = if (canBeEasy(d, today)) copy(easy = easy + d) else this
+
+    /** Leichter Tag erfüllt: ein Glas Wasser und ein guter Moment. */
+    fun easyDone(d: LocalDate) = d in easy && habitDay(d).water >= 1 && diaryOf(d).good.any { it.isNotBlank() }
+
+    fun streak(today: LocalDate) = Habits.streak(habits, today, ::easyDone)
 
     fun habitDay(d: LocalDate) = habits[d] ?: HabitDay()
 
@@ -46,7 +68,8 @@ data class AppData(
     fun addReps(d: LocalDate, delta: Int): AppData {
         val target = Challenge.target(d, cap)
         val n = ((reps[d] ?: 0) + delta).coerceIn(0, target)
-        return copy(reps = reps + (d to n), sportDone = if (n >= target) sportDone + d else sportDone - d)
+        return copy(reps = reps + (d to n), sportDone = if (n >= target) sportDone + d else sportDone - d,
+            jokers = if (n >= target) jokers - d else jokers)
     }
 
     fun sportComplete(d: LocalDate) = d in sportDone
@@ -61,6 +84,10 @@ data class AppData(
         put("reps", JSONObject().also { o -> reps.forEach { (d, n) -> o.put(d.toString(), n) } })
         put("sportDone", JSONArray(sportDone.map { it.toString() }))
         put("hiddenCalendars", JSONArray(hiddenCalendars.toList()))
+        put("jokers", JSONArray(jokers.map { it.toString() }))
+        put("easy", JSONArray(easy.map { it.toString() }))
+        put("reminders", JSONObject().put("morningOn", reminders.morningOn).put("morning", reminders.morning)
+            .put("eveningOn", reminders.eveningOn).put("evening", reminders.evening))
         put("diary", JSONObject().also { o ->
             diary.forEach { (d, e) -> o.put(d.toString(), JSONObject().put("good", JSONArray(e.good)).put("learned", e.learned)) }
         })
@@ -77,7 +104,14 @@ data class AppData(
             val r = o.getJSONObject("reps")
             val names = o.getJSONArray("habitNames").let { a -> List(a.length()) { a.getString(it) } }
             val diary = o.optJSONObject("diary")
+            fun days(key: String) = o.optJSONArray(key)?.let { a -> List(a.length()) { LocalDate.parse(a.getString(it)) }.toSet() }.orEmpty()
+            val reminders = o.optJSONObject("reminders")?.let {
+                Reminders(it.getBoolean("morningOn"), it.getInt("morning"), it.getBoolean("eveningOn"), it.getInt("evening"))
+            } ?: Reminders()
             return AppData(
+                jokers = days("jokers"),
+                easy = days("easy"),
+                reminders = reminders,
                 hiddenCalendars = o.optJSONArray("hiddenCalendars")?.let { a -> List(a.length()) { a.getLong(it) }.toSet() }.orEmpty(),
                 diary = diary?.dates()?.mapValues { (_, k) ->
                     val e = diary.getJSONObject(k)

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,13 +34,13 @@ fun HabitsScreen(clock: Clock) = Screen {
     val day = picked ?: today
     fun show(d: LocalDate) { picked = d.takeIf { it < today } }
     val entry = data.habitDay(day)
-    val streak = Habits.streak(data.habits, today)
+    val streak = data.streak(today)
 
     Title("Routinen")
     Muted("Serie: $streak ${if (streak == 1) "Tag" else "Tage"} · Voller Tag = $GOAL_WATER Gläser Wasser und mindestens 3 von 4")
     DaySwitcher(day, today, today.minusDays(BACK_DAYS), ::show)
 
-    Panel(if (Habits.full(entry)) "Tag voll! 🎉" else "${entry.done.size} von ${data.habitNames.size}") {
+    Panel(if (Habits.full(entry)) "Tag voll! 🎉" else if (data.easyDone(day)) "Leichter Tag geschafft" else "${entry.done.size} von ${data.habitNames.size}") {
         data.habitNames.forEachIndexed { i, name ->
             Row(Modifier.fillMaxWidth().clickable { Store.update(context) { it.toggleHabit(day, i) } }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -56,6 +58,25 @@ fun HabitsScreen(clock: Clock) = Screen {
         }
     }
 
+    if (day in data.easy) Panel("Heute reicht wenig".takeIf { day == today } ?: "Leichter Tag") {
+        val diary = data.diaryOf(day)
+        Text((if (entry.water >= 1) "✓ " else "○ ") + "1 Glas Wasser")
+        Text((if (diary.good.any { it.isNotBlank() }) "✓ " else "○ ") + "1 guter Moment")
+        OutlinedTextField(diary.good[0], { v ->
+            Store.update(context) { d ->
+                val e = d.diaryOf(day)
+                d.writeDiary(day, e.copy(good = listOf(v.take(1000)) + e.good.drop(1)))
+            }
+        }, Modifier.fillMaxWidth(), label = { Text("Ein guter Moment (steht auch im Tagebuch)") })
+        if (data.easyDone(day)) Muted("Das reicht. Deine Serie bleibt.")
+        TextButton({ Store.update(context) { it.copy(easy = it.easy - day) } }) { Text("Doch ein normaler Tag") }
+    } else if (day >= today.minusDays(1) && !Habits.full(entry)) Panel {
+        OutlinedButton({ Store.update(context) { it.makeEasy(day, today) } }, enabled = data.canBeEasy(day, today)) {
+            Text(if (day == today) "Heute reicht wenig" else "Gestern reichte wenig")
+        }
+        Muted("1 Glas Wasser und 1 guter Moment halten die Serie. Noch ${data.easyLeft(day)}-mal in dieser Woche.")
+    }
+
     val monday = day.minusDays(day.dayOfWeek.value - 1L)
     Panel("Woche") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -63,7 +84,7 @@ fun HabitsScreen(clock: Clock) = Screen {
                 val d = monday.plusDays(i)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     val reachable = d <= today && d >= today.minusDays(BACK_DAYS)
-                    Dot(Habits.full(data.habits[d]), 32.dp, onClick = if (reachable) ({ show(d) }) else null)
+                    Dot(Habits.full(data.habits[d]), 32.dp, easy = data.easyDone(d), onClick = if (reachable) ({ show(d) }) else null)
                     Text(d.format("EE").take(2), fontWeight = if (d == day) FontWeight.Black else FontWeight.Normal)
                 }
             }
